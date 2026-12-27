@@ -7,16 +7,9 @@ from typing import Callable, Iterable
 
 import pandas as pd
 
+from news_alerts.models import Alert
+
 from .data import check_moment
-
-
-@dataclass(frozen=True)
-class Alert:
-    day: pd.Timestamp  # the trading day whose close raised the alert
-    ticker: str
-    action: str  # "buy" or "sell"
-    rule: str
-    reason: str = ""
 
 
 @dataclass(frozen=True)
@@ -54,9 +47,7 @@ def replay(
             past_alerts=tuple(alerts),
         )
         for alert in checker(known):
-            if alert.day != day:
-                raise ValueError(f"The rule {alert.rule!r} dated an alert {alert.day}, not {day}.")
-            if alert.action not in ("buy", "sell"):
-                raise ValueError(f"The rule {alert.rule!r} gave the action {alert.action!r}.")
+            if alert.as_of != as_of:
+                raise ValueError(f"The rule {alert.rule!r} dated an alert {alert.as_of}, not {as_of}.")
             alerts.append(alert)
     return alerts

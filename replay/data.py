@@ -12,7 +12,7 @@ import pandas as pd
 CHECK_TIME = time(16, 0)
 CHECK_ZONE = ZoneInfo("America/New_York")
 
-STORY_COLUMNS = ["published", "ticker", "title"]
+STORY_COLUMNS = ["published", "ticker", "title", "event", "sentiment"]
 PRICE_COLUMNS = ["date", "ticker", "open", "close"]
 
 
@@ -26,7 +26,8 @@ def check_moment(day) -> pd.Timestamp:
     return pd.Timestamp.combine(day.date(), CHECK_TIME).tz_localize(CHECK_ZONE)
 
 
-def _known_at(published: str, row: int) -> pd.Timestamp:
+def _story_times(published: str, row: int) -> tuple[pd.Timestamp, pd.Timestamp]:
+    """When the story came out, and the first moment we can be sure it was known."""
     text = published.strip()
     try:
         stamp = pd.Timestamp(text)
@@ -37,13 +38,14 @@ def _known_at(published: str, row: int) -> pd.Timestamp:
     if len(text) <= 10:
         # Only a date: the story may have come out late that evening, so treat
         # it as known from midnight at the end of that day.
-        return (stamp + pd.Timedelta(days=1)).tz_localize(CHECK_ZONE)
+        midnight = (stamp + pd.Timedelta(days=1)).tz_localize(CHECK_ZONE)
+        return stamp.tz_localize("UTC") + pd.Timedelta(hours=12), midnight.tz_convert("UTC")
     if stamp.tzinfo is None:
         raise DataError(
             f"Stories row {row}: {published!r} has a time but no time zone. "
             "Write it like 2024-03-05T14:30:00Z, or give only the date."
         )
-    return stamp.tz_convert(CHECK_ZONE)
+    return stamp.tz_convert("UTC"), stamp.tz_convert("UTC")
 
 
 def _require(frame: pd.DataFrame, columns: list[str], what: str) -> None:
@@ -56,9 +58,9 @@ def prepare_stories(frame: pd.DataFrame) -> pd.DataFrame:
     _require(frame, STORY_COLUMNS, "stories")
     out = frame.fillna("").astype(str)
     out["ticker"] = out["ticker"].str.strip().str.upper()
-    out["known_at"] = pd.to_datetime(
-        [_known_at(p, i) for i, p in enumerate(out["published"], start=2)], utc=True
-    )
+    times = [_story_times(p, i) for i, p in enumerate(out["published"], start=2)]
+    out["published_at"] = pd.to_datetime([t[0] for t in times], utc=True)
+    out["known_at"] = pd.to_datetime([t[1] for t in times], utc=True)
     return out.sort_values("known_at", kind="stable").reset_index(drop=True)
 
 

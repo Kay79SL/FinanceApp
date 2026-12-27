@@ -84,6 +84,64 @@ It also includes CGT calculation:
 
 ---
 
+## Replay: how would my alert rules have done?
+
+The replay runs the alert rules in `news_alerts/rules.toml` over past stories and prices, one day at a time. It is a test on the past, not advice, and it places no trades.
+
+Try it with the sample, from the project folder. The companies, stories and prices in it are made up:
+
+```
+pip install -r requirements.txt
+python -m replay --sample
+```
+
+### Use your own stories
+
+Keep your files in `replay/private/`. Git ignores that folder, so they are not committed.
+
+```
+python -m replay --stories replay/private/stories.csv --owned AAPL,MSFT --save replay/private/alerts.csv
+```
+
+| Option | What it does |
+|---|---|
+| `--stories` | CSV of past stories (columns below) |
+| `--prices` | CSV with `date,ticker,open,close`. Left out, prices come from Yahoo Finance, which then sees the tickers |
+| `--owned` | Tickers treated as owned for the whole replay |
+| `--rules` | A different rules file |
+| `--start` | First day to check |
+| `--save` | Save every alert and what happened next |
+
+The stories file needs these columns. `company`, `source`, `url` and `text` are optional.
+
+| Column | Example |
+|---|---|
+| `published` | `2024-03-05T14:30:00Z`, or only `2024-03-05` |
+| `ticker` | `AAPL` |
+| `title` | `Example company cuts its forecast` |
+| `event` | `profit_forecast_cut` (the full list is in `news_alerts/rules.toml`) |
+| `sentiment` | `good`, `bad` or `neutral` |
+
+### How to read the result
+
+- Rules are checked once a day at 16:00 New York time, using only stories and prices known by then. A story with a date but no time counts from the next day.
+- Changes start at the **next** trading day's open, the first price you could have got. 1 day, 1 week and 1 month mean 1, 5 and 21 trading days.
+- **holding** is the same stocks' steady pace if you had simply held them all along.
+- **random** is the average for alerts on random days in the same stocks. If random days often did as well, the rule adds little.
+- **separate** counts alerts whose time spans don't overlap for the same stock. Under 30, the row says TOO FEW TO JUDGE.
+
+### Limits
+
+- Free news sources usually give only recent stories, so you will probably have to collect old ones yourself or save them from now on.
+- If an AI model labels old stories, it may already know what happened next. That makes results look better than they were.
+- Choosing stocks because they did well also flatters the result.
+- Yahoo prices are adjusted for later dividends and splits. That is fine for rules about percent moves, but would mislead a rule about an exact price.
+- Trading costs and tax are left out.
+
+Run the tests with `python -m pytest` (first `pip install pytest`).
+
+---
+
 ## Repository layout expected
 
 

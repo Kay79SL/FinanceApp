@@ -11,7 +11,9 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from .engine import Alert
+from news_alerts.models import Alert
+
+from .data import CHECK_ZONE
 
 HORIZONS = {"1 day": 1, "1 week": 5, "1 month": 21}  # in trading days
 ENOUGH_ALERTS = 30
@@ -35,16 +37,19 @@ def outcomes(alerts: list[Alert], prices: pd.DataFrame) -> pd.DataFrame:
     changes = _changes_by_ticker(prices)
     rows = []
     for a in alerts:
+        day = pd.Timestamp(a.as_of).tz_convert(CHECK_ZONE).tz_localize(None).normalize()
         table = changes.get(a.ticker)
-        found = table is not None and a.day in table.index
+        # The stock may not have traded that day, so start from its last trading day.
+        position = -1 if table is None else table.index.searchsorted(day, side="right") - 1
+        found = position >= 0
         rows.append(
             {
-                "day": a.day,
+                "day": day,
                 "ticker": a.ticker,
-                "action": a.action,
+                "action": a.suggest,
                 "rule": a.rule,
                 "reason": a.reason,
-                **{h: float(table.at[a.day, h]) if found else np.nan for h in HORIZONS},
+                **{h: float(table[h].iloc[position]) if found else np.nan for h in HORIZONS},
             }
         )
     columns = ["day", "ticker", "action", "rule", "reason", *HORIZONS]
@@ -62,7 +67,7 @@ def separate_count(scored: pd.DataFrame, prices: pd.DataFrame, horizon: str) -> 
     for ticker, group in known.groupby("ticker"):
         days = pd.Index(prices.loc[prices["ticker"] == ticker, "date"].sort_values())
         free_from = -1
-        for position in sorted(days.get_indexer(group["day"])):
+        for position in sorted(days.get_indexer(group["day"], method="ffill")):
             if position >= free_from:
                 total += 1
                 free_from = position + HORIZONS[horizon]

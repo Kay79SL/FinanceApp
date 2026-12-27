@@ -1,10 +1,22 @@
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
 import numpy as np
 import pandas as pd
 import pytest
 
-from replay.data import DataError, prepare_prices, prepare_stories
-from replay.engine import Alert, replay
+from news_alerts.models import Alert, Facts, Story
+from news_alerts.rules import load_rules
+from replay.__main__ import main
+from replay.data import DataError, check_moment, download_prices, load_prices, load_stories, prepare_prices, prepare_stories
+from replay.engine import replay
+from replay.rules import check_stories, rules_checker
 from replay.score import compare, holding_totals, outcomes, separate_count
+
+ROOT = Path(__file__).parents[1]
+SAMPLE = ROOT / "replay" / "sample"
+RULES_FILE = ROOT / "news_alerts" / "rules.toml"
 
 
 def make_prices(opens, ticker="TEST", start="2024-01-01"):
@@ -23,12 +35,17 @@ def make_prices(opens, ticker="TEST", start="2024-01-01"):
 
 def make_stories(*published):
     return prepare_stories(
-        pd.DataFrame({"published": published, "ticker": "TEST", "title": [f"s{i}" for i in range(len(published))]})
+        pd.DataFrame({"published": published, "ticker": "TEST", "title": "t", "event": "other", "sentiment": "neutral"})
     )
 
 
 def alert(day, action="buy", ticker="TEST"):
-    return Alert(day=pd.Timestamp(day), ticker=ticker, action=action, rule="r")
+    return make_alert(check_moment(day), ticker, action)
+
+
+def make_alert(as_of, ticker="TEST", action="buy", reason=""):
+    story = Story("t", "s", as_of, "u", ticker)
+    return Alert(ticker, action, "r", reason, as_of, None, story, Facts("c", "other", "neutral"))
 
 
 def snoop(known):
@@ -36,7 +53,7 @@ def snoop(known):
     recent = known.prices.groupby("ticker")["close"].agg(["last", "mean"])
     for ticker, row in recent.iterrows():
         if row["last"] > row["mean"] or len(known.stories) % 2:
-            yield Alert(known.day, ticker, "buy", "snoop", f"{row['last']:.6f}/{len(known.stories)}")
+            yield make_alert(known.as_of, ticker, reason=f"{row['last']:.6f}/{len(known.stories)}")
 
 
 # --- No future data ---------------------------------------------------------
@@ -68,7 +85,9 @@ def test_changing_the_future_never_changes_earlier_alerts():
         wild.loc[wild["date"] > cut, ["open", "close"]] *= 50
         fewer_stories = stories[stories["known_at"] <= pd.Timestamp(cut, tz="UTC") + pd.Timedelta(hours=20)]
         changed = replay(snoop, fewer_stories.reset_index(drop=True), wild)
-        assert [a for a in changed if a.day <= cut] == [a for a in full if a.day <= cut]
+        assert [a for a in changed if a.as_of <= check_moment(cut)] == [
+            a for a in full if a.as_of <= check_moment(cut)
+        ]
 
 
 def test_a_rule_cannot_edit_the_data_later_days_see():
@@ -120,6 +139,13 @@ def test_entry_is_the_next_open_not_the_alert_days_price():
 
 
 # --- Scoring ----------------------------------------------------------------
+
+
+def test_alert_on_a_day_the_stock_did_not_trade_uses_its_next_open():
+    prices = make_prices([100, 100, 100, 200, 300])
+    holiday = prices["date"][2]
+    row = outcomes([alert(holiday)], prices[prices["date"] != holiday]).iloc[0]
+    assert row["1 day"] == pytest.approx(0.5)
 
 
 def test_result_is_empty_when_prices_end_too_soon():
@@ -179,3 +205,65 @@ def test_duplicate_prices_are_refused():
     prices = make_prices([1, 2, 3])
     with pytest.raises(DataError, match="twice"):
         prepare_prices(pd.concat([prices, prices.head(1)]))
+
+
+# --- The real alert rules on the made-up sample -----------------------------
+
+
+@pytest.fixture(scope="module")
+def sample():
+    return load_stories(SAMPLE / "made_up_stories.csv"), load_prices(SAMPLE / "made_up_prices.csv")
+
+
+def test_real_rules_do_not_use_the_future(sample):
+    stories, prices = sample
+    check = rules_checker(load_rules(RULES_FILE), ["FAKEA", "FAKEB"])
+    full = replay(check, stories, prices)
+    assert {a.suggest for a in full} == {"buy", "sell"}
+    days = prices["date"].drop_duplicates()
+    for cut in days.iloc[60::120]:
+        moment = check_moment(cut)
+        past_only = replay(
+            check,
+            stories[stories["known_at"] <= moment].reset_index(drop=True),
+            prices[prices["date"] <= cut].reset_index(drop=True),
+        )
+        assert past_only == [a for a in full if a.as_of <= moment]
+
+
+def test_rules_for_owned_stocks_need_owned_stocks(sample):
+    alerts = replay(rules_checker(load_rules(RULES_FILE)), *sample)
+    assert {a.suggest for a in alerts} == {"buy"}
+
+
+def test_unknown_event_is_explained():
+    stories = make_stories("2024-01-03")
+    stories["event"] = "aliens"
+    with pytest.raises(DataError, match="aliens"):
+        check_stories(stories)
+
+
+def test_command_line_sample_says_it_is_made_up_and_warns(capsys, tmp_path):
+    assert main(["--sample", "--save", str(tmp_path / "out" / "alerts.csv")]) == 0
+    printed = capsys.readouterr().out
+    assert "MADE-UP SAMPLE" in printed and "TOO FEW TO JUDGE" in printed
+    assert len(pd.read_csv(tmp_path / "out" / "alerts.csv")) > 10
+
+
+def test_every_sample_story_is_marked_made_up(sample):
+    assert sample[0]["title"].str.startswith("MADE UP:").all()
+
+
+def test_download_reads_yahoo_style_tables(monkeypatch):
+    # Yahoo is faked here: yfinance returns two header rows, (field, ticker).
+    index = pd.DatetimeIndex(["2024-01-02", "2024-01-03"], name="Date")
+
+    def download(ticker, **_):
+        fields = ["Close", "High", "Low", "Open", "Volume"]
+        columns = pd.MultiIndex.from_product([fields, [ticker]], names=["Price", "Ticker"])
+        return pd.DataFrame([[2, 3, 1, 1.5, 9], [3, 4, 2, 2.5, 9]], index=index, columns=columns)
+
+    monkeypatch.setitem(sys.modules, "yfinance", SimpleNamespace(download=download))
+    prices = download_prices(["AAA", "BBB"], "2024-01-01")
+    assert list(prices["ticker"]) == ["AAA", "BBB", "AAA", "BBB"]
+    assert list(prices["open"]) == [1.5, 1.5, 2.5, 2.5]
