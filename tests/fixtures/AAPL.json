@@ -1,0 +1,256 @@
+[
+ {
+  "id": "8c419f46-2ef0-34ea-8918-c8221fcd4d9f",
+  "content": {
+   "id": "8c419f46-2ef0-34ea-8918-c8221fcd4d9f",
+   "contentType": "STORY",
+   "title": "Meet the Unstoppable Vanguard ETF With 56.9% of Its Portfolio Parked in the \"Magnificent Seven\" Stocks",
+   "description": null,
+   "summary": "This Vanguard ETF has obliterated the S&P 500 since it was established in 2007.",
+   "pubDate": "2026-12-26T22:35:02Z",
+   "displayTime": "2026-12-26T22:35:02Z",
+   "isHosted": true,
+   "previewUrl": null,
+   "provider": {
+    "displayName": "Motley Fool",
+    "url": "http://www.fool.com/"
+   },
+   "canonicalUrl": {
+    "url": "https://www.fool.com/investing/2026/12/26/meet-unstoppable-vanguard-etf-with-56-9-portfolio-parked-magnificent-seven-stocks/"
+   },
+   "clickThroughUrl": {
+    "url": "https://finance.yahoo.com/markets/stocks/articles/meet-unstoppable-vanguard-etf-56-223502783.html"
+   },
+   "finance": {
+    "premiumFinance": {
+     "isPremiumNews": false
+    },
+    "stockTickers": [
+     {
+      "symbol": "GOOGN"
+     },
+     {
+      "symbol": "TSLA"
+     },
+     {
+      "symbol": "NVDA"
+     },
+     {
+      "symbol": "AAPL"
+     },
+     {
+      "symbol": "MSFT"
+     },
+     {
+      "symbol": "AMZN"
+     },
+     {
+      "symbol": "META"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "91c9786b-c5dd-3c68-bd96-5cfeb811bc9a",
+  "content": {
+   "id": "91c9786b-c5dd-3c68-bd96-5cfeb811bc9a",
+   "contentType": "STORY",
+   "title": "Taiwan Semiconductor (TSMC) Makes Chips for Nvidia, AMD, Apple, and Broadcom. Here's Why That's a Superpower.",
+   "description": null,
+   "summary": "Taiwan Semiconductor might be the best AI stock you can buy.",
+   "pubDate": "2026-12-26T20:35:02Z",
+   "displayTime": "2026-12-26T20:35:02Z",
+   "isHosted": true,
+   "previewUrl": null,
+   "provider": {
+    "displayName": "Motley Fool",
+    "url": "http://www.fool.com/"
+   },
+   "canonicalUrl": {
+    "url": "https://www.fool.com/investing/2026/12/26/taiwan-semiconductor-tsmc-makes-chips-for-nvidia-amd-apple-and-broadcom-here-s-why-that-s-a-superpower/"
+   },
+   "clickThroughUrl": {
+    "url": "https://finance.yahoo.com/technology/articles/taiwan-semiconductor-tsmc-makes-chips-203502458.html"
+   },
+   "finance": {
+    "premiumFinance": {
+     "isPremiumNews": false
+    },
+    "stockTickers": [
+     {
+      "symbol": "TSM"
+     },
+     {
+      "symbol": "NVDA"
+     },
+     {
+      "symbol": "AMD"
+     },
+     {
+      "symbol": "AAPL"
+     },
+     {
+      "symbol": "AVGO"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "e38fcf20-eae1-3ead-a4c0-7a2e00400761",
+  "content": {
+   "id": "e38fcf20-eae1-3ead-a4c0-7a2e00400761",
+   "contentType": "STORY",
+   "title": "SCHD Doesn’t Own Apple or Nvidia. Fidelity’s High Dividend ETF Owns Both, Yields About 3% and Has Averaged Nearly 13% a Year Since 2016",
+   "description": null,
+   "summary": "Retirees love SCHD for its steady payers, yet one lesser-known dividend fund quietly holds the market's biggest tech names and paid off over five years. Before switching, weigh the fee, the swings, and one surprising twist in the long-term record.",
+   "pubDate": "2026-12-26T17:33:15Z",
+   "displayTime": "2026-12-26T17:33:15Z",
+   "isHosted": true,
+   "previewUrl": null,
+   "provider": {
+    "displayName": "24/7 Wall St.",
+    "url": "https://247wallst.com/"
+   },
+   "canonicalUrl": {
+    "url": "https://247wallst.com/investing/etf/2026/12/26/schd-doesnt-own-apple-or-nvidia-fidelitys-high-dividend-etf-owns-both-yields-about-3-and-has-averaged-nearly-13-a-year-since-2016/"
+   },
+   "clickThroughUrl": {
+    "url": "https://finance.yahoo.com/markets/stocks/articles/schd-doesn-t-own-apple-173315905.html"
+   },
+   "finance": {
+    "premiumFinance": {
+     "isPremiumNews": false
+    },
+    "stockTickers": [
+     {
+      "symbol": "AAPL"
+     },
+     {
+      "symbol": "SCHD"
+     },
+     {
+      "symbol": "NVDA"
+     },
+     {
+      "symbol": "TXN"
+     },
+     {
+      "symbol": "VZ"
+     },
+     {
+      "symbol": "ABT"
+     },
+     {
+      "symbol": "FDVV"
+     },
+     {
+      "symbol": "IVV"
+     },
+     {
+      "symbol": "MSFT"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "6074ac74-ad6f-3b9c-b775-d332b33d59ec",
+  "content": {
+   "id": "6074ac74-ad6f-3b9c-b775-d332b33d59ec",
+   "contentType": "STORY",
+   "title": "Alphabet vs. Apple: Which Warren Buffett Stock Is the Better Buy for 2027?",
+   "description": null,
+   "summary": "Both stocks are major holdings in Berkshire's portfolio, but the price tags tell very different stories.",
+   "pubDate": "2026-12-26T17:20:02Z",
+   "displayTime": "2026-12-26T17:20:02Z",
+   "isHosted": true,
+   "previewUrl": null,
+   "provider": {
+    "displayName": "Motley Fool",
+    "url": "http://www.fool.com/"
+   },
+   "canonicalUrl": {
+    "url": "https://www.fool.com/investing/2026/12/26/alphabet-vs-apple-which-warren-buffett-stock-is-the-better-buy-for-2027/"
+   },
+   "clickThroughUrl": {
+    "url": "https://finance.yahoo.com/markets/stocks/articles/alphabet-vs-apple-warren-buffett-172002500.html"
+   },
+   "finance": {
+    "premiumFinance": {
+     "isPremiumNews": false
+    },
+    "stockTickers": [
+     {
+      "symbol": "AAPL"
+     },
+     {
+      "symbol": "GOOGN"
+     },
+     {
+      "symbol": "BRK-B"
+     }
+    ]
+   }
+  }
+ },
+ {
+  "id": "890876a9-9e45-330e-b0f4-c9d6d90952de",
+  "content": {
+   "id": "890876a9-9e45-330e-b0f4-c9d6d90952de",
+   "contentType": "STORY",
+   "title": "The Calculator Company Is Beating Every Magnificent Seven Stock in 2026",
+   "description": null,
+   "summary": "The chip maker you remember from math class is quietly outrunning the biggest names in tech, while an AI giant that doubled its sales has little to show for it. So why does one look pricey and the other look cheap?",
+   "pubDate": "2026-12-26T16:27:35Z",
+   "displayTime": "2026-12-26T16:27:35Z",
+   "isHosted": true,
+   "previewUrl": null,
+   "provider": {
+    "displayName": "24/7 Wall St.",
+    "url": "https://247wallst.com/"
+   },
+   "canonicalUrl": {
+    "url": "https://247wallst.com/investing/2026/12/26/the-calculator-company-is-beating-every-magnificent-seven-stock-in-2026/"
+   },
+   "clickThroughUrl": {
+    "url": "https://finance.yahoo.com/markets/stocks/articles/calculator-company-beating-every-magnificent-162735494.html"
+   },
+   "finance": {
+    "premiumFinance": {
+     "isPremiumNews": false
+    },
+    "stockTickers": [
+     {
+      "symbol": "TXN"
+     },
+     {
+      "symbol": "NVDA"
+     },
+     {
+      "symbol": "AAPL"
+     },
+     {
+      "symbol": "AMZN"
+     },
+     {
+      "symbol": "GOOG"
+     },
+     {
+      "symbol": "META"
+     },
+     {
+      "symbol": "MSFT"
+     },
+     {
+      "symbol": "SLAB"
+     },
+     {
+      "symbol": "TSLA"
+     }
+    ]
+   }
+  }
+ }
+]

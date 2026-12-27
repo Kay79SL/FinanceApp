@@ -28,6 +28,11 @@ Add your portfolio on Page 1, one purchase per entry.
 - Filter the top companies table by typing a ticker.
 - Export the chart data to CSV (saved into the same local app folder as your portfolio JSON).
 
+### 4) News alerts (Tab: **Alerts**)
+- Reads Yahoo news and press releases about your US stocks, checks them against your own rules, and shows what matched, with the rule and the article.
+- Alerts are prompts to look, not financial advice. The app never places a trade.
+- See [News alerts setup](#news-alerts-setup).
+
 ---
 
 ## Data sources
@@ -37,6 +42,7 @@ The app downloads the following from Yahoo Finance via `yfinance`:
 - Daily price history (for plots)
 - Max history “Close” (for CAGR calculation)
 - Dividends series
+- News and press releases for the **Alerts** tab
 
 ### Pre-built dataset (in repo)
 - `data/top_1000CSV.csv` — used for the “Top Companies” table.
@@ -81,6 +87,67 @@ It also includes CGT calculation:
 - Caps extreme CAGR values to keep projections realistic:
   - upper cap: **+50%**
   - lower cap: **-90%**
+
+---
+
+## News alerts setup
+
+Needs Python 3.11 or newer.
+
+### Try it with the made-up samples
+```
+pip install -r requirements.txt
+shiny run app.py
+```
+Open the address it prints, then the **Alerts** tab. You see the samples until you add a stock in the Portfolio Planner or set up a private folder. They use invented companies and always give the same alerts.
+
+### Read news with a local open model
+A model turns each story into three facts: the company, the type of event, and whether it is good or bad news. It runs on your own computer through [Ollama](https://ollama.com).
+
+1. Install Ollama and start it.
+2. Run `ollama pull qwen3.5:4b` (about 3.4 GB, and it needs about 6 GB of free memory).
+3. Press **Check now** on the Alerts tab. The line above the alerts says what read the stories.
+
+If Ollama is not running, a simple keyword stand-in is used and the tab says so. It only spots set phrases, so it misses a lot.
+
+Without a graphics card, the model took about 10 seconds per story on a 4-core computer, so the first check of ten busy stocks can take half an hour. The tab shows its progress. Stories already read are not read again until you restart the app.
+
+### Use your own stocks
+Stocks in your Portfolio Planner are checked against live Yahoo news with no further setup. For your own rules, or to watch stocks you do not own, keep private files in a folder **outside** this repository. The app refuses a folder inside it. In PowerShell, for example:
+```
+$env:FINANCE_PRIVATE_DIR = "C:\FamilyFinance"
+shiny run app.py
+```
+
+Every file is optional:
+
+| File in that folder | What it holds |
+|---|---|
+| `holdings.json` | The stocks you own, as in `news_alerts/samples/holdings.json`. Without it, the app uses your Portfolio Planner entries |
+| `watchlist.json` | Stocks you do not own but want checked, in the same format |
+| `rules.toml` | Your own rules. Without it, the app uses `news_alerts/rules.toml` |
+| `stories.json` | Stories to use **instead of** live Yahoo news, as in `news_alerts/samples/stories.json` |
+
+- News and prices come from Yahoo Finance. Yahoo sees which stock symbols you look up, and nothing else from your files.
+- Only stocks in `data/master_tickers.csv`, the US listings, are checked. The tab names any it skips.
+- Yahoo mixes in many unrelated stories, so a story is used only if its headline names the company or its symbol. The tab says how many were left out. If a company is often called something else, add that name to `OTHER_NAMES` in `news_alerts/companies.py`.
+- The tab checks when you first open it, when you press **Check now**, and every 6 hours while it stays open. Open it at least once a day: for the busiest stocks, Yahoo's list covers only two or three days.
+
+Other settings: `FINANCE_NEWS_MODEL` picks another Ollama model, and `FINANCE_OLLAMA_URL` is for when Ollama is not at `http://localhost:11434`.
+
+### Change the rules
+The rules in `news_alerts/rules.toml` are placeholders. The top of that file explains every setting. Copy it to your private folder and edit the copy. A mistake in the file is explained on the Alerts tab.
+
+Price moves are measured from the last close before the day of the story (in UTC) to the latest price. If a story comes out after the market closes, that day's earlier move is included.
+
+Clear news stories can arrive a day or more after the price has moved. `price_days_before` starts the measurement that many trading days earlier. The profit-forecast rule uses 2. This also counts falls that had nothing to do with the news, so a higher number can give more false alerts.
+
+### Run the tests
+```
+pip install pytest
+pytest
+```
+The tests need neither Ollama nor the internet.
 
 ---
 

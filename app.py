@@ -12,6 +12,9 @@ from shinywidgets import output_widget, render_plotly
 import plotly.express as px
 import re
 
+from news_alerts.models import DailyClose
+from news_alerts.tab import alerts_server, alerts_ui
+
 #==========================
 
 # settings for colours
@@ -721,6 +724,14 @@ def get_daily_close_range(ticker: str, start_dt: date, end_dt: date) -> pd.DataF
     return df
 
 
+# fresh daily closes for the Alerts tab, which must not use an old cached price
+def load_alert_prices(ticker: str, start_dt: date, end_dt: date) -> list[DailyClose]:
+    key = (ticker, start_dt.isoformat(), min(end_dt, date.today()).isoformat())
+    _PRICE_DAILY_CACHE.pop(key, None)
+    df = get_daily_close_range(ticker, start_dt, end_dt)
+    return [DailyClose(d.date(), float(c)) for d, c in zip(df["date"], df["close"])]
+
+
 # ===========================
 # UI: PAGE 1 
 # ===========================
@@ -1029,7 +1040,9 @@ app_ui = ui.page_fluid(
         ui.nav_panel("Portfolio Planner", page1_ui),
         ui.nav_panel("Portfolio Summary", page2_ui),
         ui.nav_panel("New Investment", page3_ui),
+        ui.nav_panel("Alerts", alerts_ui("alerts")),
         title="My Finance App",
+        id="main_tab",
     ),
     ui.tags.div(
         ui.tags.span("Created by Kasia Mc Art"),
@@ -1054,6 +1067,14 @@ def server(input, output, session):
     refresh_token = reactive.Value(0)
     refresh_msg = reactive.Value("")
     export_msg = reactive.Value("")
+
+    alerts_server(
+        "alerts",
+        is_open=lambda: input.main_tab() == "Alerts",
+        portfolio_tickers=lambda: normalize_ticker_list(e.get("Ticker") for e in portfolio.get()),
+        load_prices=load_alert_prices,
+    )
+
 # refresh button logic
     def do_refresh():
         _DIVIDENDS_CACHE.clear()
