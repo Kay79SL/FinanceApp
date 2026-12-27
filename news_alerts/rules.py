@@ -134,7 +134,7 @@ def _price_matches(rule: Rule, change: float | None) -> bool:
     return change > rule.price_rises_more_than
 
 
-def _reason(rule: Rule, item: ReadStory, owned: bool, change: float | None) -> str:
+def _reason(item: ReadStory, owned: bool, change: float | None) -> str:
     parts = [
         f"{item.facts.company}: {item.facts.event.replace('_', ' ')} ({item.facts.sentiment} news)",
         "you own it" if owned else "you do not own it",
@@ -142,7 +142,7 @@ def _reason(rule: Rule, item: ReadStory, owned: bool, change: float | None) -> s
     if change is not None:
         direction = "down" if change < 0 else "up"
         parts.append(f"price {direction} {abs(change):.1f}% since the close before the story")
-    return ", ".join(parts) + f". Consider whether to {rule.suggest}."
+    return ", ".join(parts) + "."
 
 
 def _in_cooldown(rule: Rule, ticker: str, as_of: datetime, history: Sequence[Alert]) -> bool:
@@ -191,7 +191,7 @@ def check_rules(
                     ticker=ticker,
                     suggest=rule.suggest,
                     rule=rule.name,
-                    reason=_reason(rule, item, owned, change),
+                    reason=_reason(item, owned, change),
                     as_of=as_of,
                     price_change_pct=change,
                     story=item.story,
