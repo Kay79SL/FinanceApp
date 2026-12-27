@@ -1,0 +1,36 @@
+# Your alert rules. These are PLACEHOLDERS: change them to your own.
+#
+# A rule fires when every line you give it is true. Each rule can use:
+#   name                   what the alert is called (must be different for each rule)
+#   suggest                "buy" or "sell": what the alert asks you to consider
+#   events                 any of: profit_forecast_cut, profit_forecast_raised,
+#                          results_missed, results_beat, dividend_cut, dividend_raised,
+#                          takeover, legal_or_regulatory, leadership_change,
+#                          product_news, other
+#   sentiment              "good", "bad" or "neutral"
+#   owned                  true = only stocks you own, false = only stocks you don't
+#   price_falls_more_than  percent, measured from the close before the story's day
+#   price_rises_more_than  percent, measured the same way
+#   max_story_age_days     ignore older stories (3 if you leave it out)
+#   cooldown_days          wait this long before repeating an alert (7 if left out)
+#   enabled                false switches the rule off
+
+[[rule]]
+name = "Owned company cuts its profit forecast"
+suggest = "sell"
+owned = true
+events = ["profit_forecast_cut"]
+price_falls_more_than = 5
+
+[[rule]]
+name = "Owned company cuts its dividend"
+suggest = "sell"
+owned = true
+events = ["dividend_cut"]
+
+[[rule]]
+name = "Good results but the price dropped"
+suggest = "buy"
+events = ["results_beat", "profit_forecast_raised"]
+sentiment = "good"
+price_falls_more_than = 3
