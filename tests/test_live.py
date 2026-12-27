@@ -90,7 +90,7 @@ def test_a_list_that_stops_too_soon_is_reported():
     busy = [article(f"Nvidia story {i}", i / 5) for i in range(150)]
     assert "NVDA (1.2 days)" in load(["NVDA"], fetcher(news=busy)).notes[0]
     assert load(["NVDA"], fetcher(news=busy), days=1).notes == []
-    assert load(["NVDA"], fetcher(news=busy[:5])).notes == []
+    assert load(["NVDA"], fetcher(news=busy[:49])).notes == []
 
 
 def test_failures_are_not_shown_as_quiet_days():

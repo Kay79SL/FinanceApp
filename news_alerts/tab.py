@@ -72,7 +72,7 @@ def report_view(report: Report):
         )
     parts.append(
         ui.p(
-            f"{len(report.alerts)} alerts from {report.stories_checked} recent stories ({report.source}), "
+            f"{len(report.alerts)} {'alert' if len(report.alerts) == 1 else 'alerts'} from {report.stories_checked} recent stories ({report.source}), "
             f"as of {report.as_of:%d %b %Y %H:%M} UTC. Read by: {report.reader}."
         )
     )

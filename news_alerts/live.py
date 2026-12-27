@@ -11,9 +11,10 @@ import stock_news
 from .companies import Companies
 from .models import Story
 
-# Yahoo stopped at about 170 stories when asked for more. Under 100 means there were no others.
+# Yahoo stops at 170 stories or fewer, however many are asked for. A list shorter than
+# FULL_LIST is taken to be everything there is.
 MOST_STORIES = 300
-FULL_LIST = 100
+FULL_LIST = 50
 
 _PROBLEMS = {
     "rate_limited": "Yahoo is limiting requests, try again later",
