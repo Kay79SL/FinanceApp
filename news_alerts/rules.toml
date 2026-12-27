@@ -11,6 +11,8 @@
 #   owned                  true = only stocks you own, false = only stocks you don't
 #   price_falls_more_than  percent, measured from the close before the story's day
 #   price_rises_more_than  percent, measured the same way
+#   price_days_before      start measuring this many trading days earlier, 0 to 5
+#                          (0 if left out), for news that arrives after the price moved
 #   max_story_age_days     ignore older stories (3 if you leave it out)
 #   cooldown_days          wait this long before repeating an alert (7 if left out)
 #   enabled                false switches the rule off
@@ -21,6 +23,7 @@ suggest = "sell"
 owned = true
 events = ["profit_forecast_cut"]
 price_falls_more_than = 5
+price_days_before = 2
 
 [[rule]]
 name = "Owned company cuts its dividend"

@@ -54,6 +54,24 @@ def test_rise_must_be_more_than_the_limit(close, fires):
     assert bool(check(text, prices={"ACME": closes(100, close)})) is fires
 
 
+def test_looking_back_catches_a_fall_before_the_story():
+    # Real Pfizer closes, 11 to 16 December 2026. The forecast came out on the 15th,
+    # but the first story that made its meaning clear was published on the 16th.
+    days = [(11, 27.82), (14, 27.96), (15, 26.59), (16, 25.50)]
+    late = dict(
+        stories=[read(published=datetime(2026, 12, 16, 15, 42, tzinfo=timezone.utc))],
+        prices={"ACME": [DailyClose(date(2026, 12, d), close) for d, close in days]},
+        as_of=datetime(2026, 12, 16, 22, tzinfo=timezone.utc),
+    )
+    assert check(**late) == []
+    [alert] = check(SELL + "price_days_before = 1\n", **late)
+    assert alert.price_change_pct == pytest.approx(-8.8, abs=0.05)
+    [alert] = check(SELL + "price_days_before = 2\n", **late)
+    assert "down 8.3% since the close on 11 Dec" in alert.reason
+    [alert] = check(SELL + "price_days_before = 5\n", **late)
+    assert "since the close on 11 Dec" in alert.reason  # the earliest close there is
+
+
 def test_other_events_and_unowned_companies_do_not_match():
     assert check(stories=[read(event="results_missed")]) == []
     assert check(holdings=["OTHER"]) == []
@@ -116,6 +134,9 @@ def test_one_alert_per_rule_and_ticker_using_the_newest_story():
         (("profit_forecast_cut", "profit_warning"), "events must be"),
         (("= 5", '= "5"'), "must be a number"),
         (("= 5", "= -5"), "zero or more"),
+        (("= 5", "= 5\nprice_days_before = 1.5"), "whole number from 0 to 5"),
+        (("= 5", "= 5\nprice_days_before = 6"), "whole number from 0 to 5"),
+        (("price_falls_more_than = 5", "price_days_before = 1"), "needs price_falls"),
         (("owned = true", 'owned = "yes"'), "true or false"),
         (('events = ["profit_forecast_cut"]', ""), "every story would match"),
         (("[[rule]]", "[rule]"), r"\[\[rule\]\]"),

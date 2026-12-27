@@ -140,6 +140,8 @@ The rules in `news_alerts/rules.toml` are placeholders. The top of that file exp
 
 Price moves are measured from the last close before the day of the story (in UTC) to the latest price. If a story comes out after the market closes, that day's earlier move is included.
 
+Clear news stories can arrive a day or more after the price has moved. `price_days_before` starts the measurement that many trading days earlier. The profit-forecast rule uses 2. This also counts falls that had nothing to do with the news, so a higher number can give more false alerts.
+
 ### Run the tests
 ```
 pip install pytest
