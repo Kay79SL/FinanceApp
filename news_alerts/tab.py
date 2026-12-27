@@ -11,6 +11,8 @@ from .models import Alert
 from .rules import RulesError
 from .service import PriceLoader, Report, Settings, SetupError, run_check
 
+RECHECK_HOURS = 6  # a busy stock can fill Yahoo's news list in under two days
+
 CSS = """
 .alert-card { border:1px solid var(--border, #ddd); border-left-width:6px; border-radius:12px;
   padding:12px 16px; margin:0 0 12px 0; background:#fff; overflow-wrap:anywhere; }
@@ -29,6 +31,7 @@ def alerts_ui():
         ui.h3("Alerts", style="margin:0 0 4px 0; font-weight:900;"),
         ui.p("News that matched your rules. These are prompts to look, not advice, and nothing is traded for you."),
         ui.input_action_button("check", "Check now"),
+        ui.div(ui.output_ui("status"), style="margin-top:14px;"),
         ui.div(ui.output_ui("results"), style="margin-top:14px; max-width:900px;"),
     )
 
@@ -63,9 +66,13 @@ def report_view(report: Report):
     if report.is_sample:
         parts.append(_note("These are made-up companies and stories. See the README to use your own."))
     parts += [_note(n) for n in report.notes]
+    if report.unrelated:
+        parts.append(
+            ui.p(f"{report.unrelated} other stories were left out because the headline does not name your stock.")
+        )
     parts.append(
         ui.p(
-            f"{len(report.alerts)} alerts from {report.stories_checked} recent stories, "
+            f"{len(report.alerts)} alerts from {report.stories_checked} recent stories ({report.source}), "
             f"as of {report.as_of:%d %b %Y %H:%M} UTC. Read by: {report.reader}."
         )
     )
@@ -81,14 +88,23 @@ def alerts_server(
     portfolio_tickers: Callable[[], list[str]],
     load_prices: PriceLoader,
 ):
+    progress = {"text": ""}  # written by the background thread, read by status()
+    last = {"report": None, "waiting": False}
+
     # In a background thread, because a local model can take seconds per story.
     @reactive.extended_task
     async def check(tickers: list[str]) -> Report:
-        return await asyncio.to_thread(lambda: run_check(Settings.from_env(), tickers, load_prices))
+        return await asyncio.to_thread(
+            lambda: run_check(
+                Settings.from_env(), tickers, load_prices, progress=lambda text: progress.update(text=text)
+            )
+        )
 
     def start():
         with reactive.isolate():
-            check.invoke(portfolio_tickers())
+            if check.status() != "running":
+                progress["text"] = "Starting..."
+                check.invoke(portfolio_tickers())
 
     @reactive.effect
     def _on_first_open():
@@ -103,11 +119,31 @@ def alerts_server(
     def _on_click():
         start()
 
+    @reactive.effect
+    def _recheck():
+        if check.status() not in ("success", "error"):
+            last["waiting"] = False
+        elif last["waiting"]:  # the timer below went off
+            start()
+        else:
+            last["waiting"] = True
+            reactive.invalidate_later(RECHECK_HOURS * 3600)
+
+    @render.ui
+    def status():
+        if check.status() not in ("initial", "running"):
+            return None
+        reactive.invalidate_later(1)
+        return ui.p(progress["text"] or "Starting...")
+
     @render.ui
     def results():
         if check.status() in ("initial", "running"):
-            return ui.p("Reading the news and checking your rules...")
+            # Reading can take minutes, so the previous alerts stay on screen.
+            return report_view(last["report"]) if last["report"] else None
         try:
-            return report_view(check.result())
+            last["report"] = check.result()
+            return report_view(last["report"])
         except (RulesError, SetupError) as exc:
+            last["report"] = None
             return _note(str(exc))

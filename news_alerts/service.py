@@ -9,6 +9,8 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
+from .companies import Companies
+from .live import LiveNews, load_news
 from .models import Alert, DailyClose, Facts, ReadStory, Story, as_utc
 from .reader import KeywordReader, OllamaReader, Reader, ReaderUnavailable, StoryNotUnderstood
 from .rules import check_rules, load_rules, price_change_pct
@@ -16,10 +18,13 @@ from .rules import check_rules, load_rules, price_change_pct
 PACKAGE_DIR = Path(__file__).resolve().parent
 REPO_DIR = PACKAGE_DIR.parent
 SAMPLES_DIR = PACKAGE_DIR / "samples"
+SAMPLE_TIME = datetime(2026, 1, 14, 22, tzinfo=timezone.utc)
 DEFAULT_MODEL = "qwen3.5:4b"
 DEFAULT_OLLAMA_URL = "http://localhost:11434"
 
 PriceLoader = Callable[[str, date, date], Sequence[DailyClose]]
+NewsLoader = Callable[[Sequence[str], datetime, Companies], LiveNews]
+Progress = Callable[[str], None]
 
 
 class SetupError(ValueError):
@@ -28,7 +33,7 @@ class SetupError(ValueError):
 
 @dataclass(frozen=True)
 class Settings:
-    private_dir: Path | None = None  # None means: show the made-up samples
+    private_dir: Path | None = None
     model: str = DEFAULT_MODEL
     ollama_url: str = DEFAULT_OLLAMA_URL
 
@@ -49,6 +54,8 @@ class Report:
     as_of: datetime
     reader: str
     stories_checked: int
+    source: str = ""
+    unrelated: int = 0  # live stories left out because their headline names another company or none
     notes: list[str] = field(default_factory=list)
 
 
@@ -86,7 +93,7 @@ def _load_stories(path: Path) -> list[Story]:
     return stories
 
 
-def _load_holdings(path: Path) -> list[str]:
+def _load_tickers(path: Path) -> list[str]:
     data = _load_json(path)
     if not isinstance(data, list) or not all(isinstance(h, dict) and h.get("Ticker") for h in data):
         raise SetupError(f'{path.name} must be a list of entries that each have a "Ticker".')
@@ -105,10 +112,13 @@ def _sample_prices() -> dict[str, list[DailyClose]]:
 _facts_cache: dict[tuple[str, Story], Facts] = {}
 
 
-def read_stories(reader: Reader, stories: Iterable[Story]) -> tuple[list[ReadStory], int]:
+def read_stories(
+    reader: Reader, stories: Sequence[Story], progress: Progress = lambda text: None
+) -> tuple[list[ReadStory], int]:
     """Return the stories with their facts, and how many could not be understood."""
     done, failed = [], 0
-    for story in stories:
+    for number, story in enumerate(stories, start=1):
+        progress(f"Reading story {number} of {len(stories)}...")
         key = (reader.name, story)
         if key not in _facts_cache:
             try:
@@ -126,60 +136,86 @@ def run_check(
     load_prices: PriceLoader,
     reader: Reader | None = None,
     now: datetime | None = None,
+    load_news: NewsLoader = load_news,
+    progress: Progress = lambda text: None,
 ) -> Report:
     notes = []
     folder = settings.private_dir
-    source = folder or SAMPLES_DIR
+    planner = list(portfolio_tickers)
+    is_sample = folder is None and not planner
+    source = SAMPLES_DIR if is_sample else folder
 
-    own_rules = source / "rules.toml"
-    rules = [r for r in load_rules(own_rules if own_rules.exists() else PACKAGE_DIR / "rules.toml") if r.enabled]
-    stories = _load_stories(source / "stories.json")
+    def own(name: str) -> Path | None:
+        return source / name if source and (source / name).exists() else None
 
-    if folder is None:
-        # Fixed date, so the samples give the same alerts whenever the app is opened.
-        as_of = datetime(2026, 1, 14, 22, tzinfo=timezone.utc)
-        holdings = _load_holdings(source / "holdings.json")
-    else:
-        as_of = as_utc(now or datetime.now(timezone.utc))
-        own_holdings = source / "holdings.json"
-        holdings = _load_holdings(own_holdings) if own_holdings.exists() else list(portfolio_tickers)
-        if not holdings:
-            notes.append("You have no holdings listed, so rules about stocks you own cannot fire.")
-
+    rules = [r for r in load_rules(own("rules.toml") or PACKAGE_DIR / "rules.toml") if r.enabled]
     longest = timedelta(days=max((r.max_story_age_days for r in rules), default=0))
+    holdings_file, watchlist_file, stories_file = own("holdings.json"), own("watchlist.json"), own("stories.json")
+    holdings = _load_tickers(holdings_file) if holdings_file else planner
+    if not holdings:
+        notes.append("You have no holdings listed, so rules about stocks you own cannot fire.")
+
+    # Fixed date, so the samples give the same alerts whenever the app is opened.
+    as_of = SAMPLE_TIME if is_sample else as_utc(now or datetime.now(timezone.utc))
+    unrelated = 0
+    if stories_file:
+        stories = _load_stories(stories_file)
+        news_source = "stories.json"
+        if not is_sample:
+            notes.append("Stories came from your stories.json. Remove or rename that file to use live Yahoo news.")
+    else:
+        progress("Getting news from Yahoo...")
+        companies = Companies()
+        watched = holdings + (_load_tickers(watchlist_file) if watchlist_file else [])
+        symbols, skipped = companies.split_us(watched)
+        holdings = companies.split_us(holdings)[0]
+        if skipped:
+            notes.append(f"Not checked, because they are not in this app's list of US stocks: {', '.join(skipped)}.")
+        live = load_news(symbols, as_of - longest, companies)
+        stories, unrelated = live.stories, live.unrelated
+        news_source = "Yahoo Finance"
+        notes += live.notes
+
     recent = [s for s in stories if timedelta(0) <= as_of - s.published <= longest]
 
     reader = reader or OllamaReader(settings.model, settings.ollama_url)
     try:
-        read, failed = read_stories(reader, recent)
+        read, failed = read_stories(reader, recent, progress)
     except ReaderUnavailable as exc:
         notes.append(f"{exc} The simple keyword stand-in read the stories instead, and it misses a lot.")
         reader = KeywordReader()
-        read, failed = read_stories(reader, recent)
+        read, failed = read_stories(reader, recent, progress)
     if failed:
         notes.append(f"{failed} of {len(recent)} stories could not be understood and were skipped.")
 
-    if folder is None:
+    if is_sample:
         prices = _sample_prices()
     else:
+        progress("Getting prices from Yahoo...")
         # Two weeks before the oldest story always includes a trading day before it.
         start = (as_of - longest - timedelta(days=14)).date()
-        prices = {s.symbol: load_prices(s.symbol, start, as_of.date()) for s in recent}
+        prices = {symbol: load_prices(symbol, start, as_of.date()) for symbol in sorted({s.symbol for s in recent})}
 
     if any(r.needs_price for r in rules):
-        unpriced = sorted(
-            {s.symbol for s in recent if price_change_pct(prices.get(s.symbol, ()), s, as_of) is None}
+        no_prices = sorted({s.symbol for s in recent if not prices.get(s.symbol)})
+        waiting = sorted(
+            {s.symbol for s in recent if price_change_pct(prices.get(s.symbol, ()), s, as_of) is None} - set(no_prices)
         )
-        if unpriced:
+        if no_prices:
+            notes.append(f"Could not get prices for {', '.join(no_prices)}, so rules with a price limit were skipped there.")
+        if waiting:
             notes.append(
-                f"No price since the news yet for {', '.join(unpriced)}, so rules with a price limit were skipped there."
+                f"Some news on {', '.join(waiting)} is newer than the latest price, "
+                "so rules with a price limit skipped those stories for now."
             )
 
     return Report(
         alerts=check_rules(rules, read, prices, holdings, as_of),
-        is_sample=folder is None,
+        is_sample=is_sample,
         as_of=as_of,
         reader=reader.name,
         stories_checked=len(read),
+        source=news_source,
+        unrelated=unrelated,
         notes=notes,
     )

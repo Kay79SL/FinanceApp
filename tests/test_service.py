@@ -61,7 +61,7 @@ def test_private_holdings_and_rules_files_win(tmp_path):
 
 def test_missing_price_is_reported(tmp_path):
     report = run_check(private(tmp_path), ["ACME"], lambda *a: [], KeywordReader(), NOW)
-    assert report.alerts == [] and "ACME" in report.notes[0]
+    assert report.alerts == [] and any("prices for ACME" in n for n in report.notes)
 
 
 def test_old_stories_are_not_sent_to_the_model(tmp_path):
