@@ -28,6 +28,11 @@ Add your portfolio on Page 1, one purchase per entry.
 - Filter the top companies table by typing a ticker.
 - Export the chart data to CSV (saved into the same local app folder as your portfolio JSON).
 
+### 4) News alerts (Tab: **Alerts**)
+- Reads news stories, checks them against your own rules, and shows what matched, with the rule and the article.
+- Alerts are prompts to look, not financial advice. The app never places a trade.
+- See [News alerts setup](#news-alerts-setup).
+
 ---
 
 ## Data sources
@@ -81,6 +86,57 @@ It also includes CGT calculation:
 - Caps extreme CAGR values to keep projections realistic:
   - upper cap: **+50%**
   - lower cap: **-90%**
+
+---
+
+## News alerts setup
+
+Needs Python 3.11 or newer.
+
+### Try it with the made-up samples
+```
+pip install -r requirements.txt
+shiny run app.py
+```
+Open the address it prints, then the **Alerts** tab. The samples use invented companies and always give the same alerts.
+
+### Read news with a local open model
+A model turns each story into three facts: the company, the type of event, and whether it is good or bad news. It runs on your own computer through [Ollama](https://ollama.com).
+
+1. Install Ollama and start it.
+2. Run `ollama pull qwen3.5:4b` (about 3.4 GB, and it needs about 6 GB of free memory).
+3. Press **Check now** on the Alerts tab. The line above the alerts says what read the stories.
+
+If Ollama is not running, a simple keyword stand-in is used and the tab says so. It only spots set phrases, so it misses a lot.
+
+### Use your own stocks
+Keep private files in a folder **outside** this repository. The app refuses a folder inside it. In PowerShell, for example:
+```
+$env:FINANCE_PRIVATE_DIR = "C:\FamilyFinance"
+shiny run app.py
+```
+
+| File in that folder | Needed? | What it holds |
+|---|---|---|
+| `stories.json` | Yes | The news to check, in the same format as `news_alerts/samples/stories.json` |
+| `holdings.json` | No | The stocks you own, as in `news_alerts/samples/holdings.json`. Without it, the app uses your Portfolio Planner entries |
+| `rules.toml` | No | Your own rules. Without it, the app uses `news_alerts/rules.toml` |
+
+With your own files, prices come from Yahoo Finance, so Yahoo sees which tickers you look up.
+
+Other settings: `FINANCE_NEWS_MODEL` picks another Ollama model, and `FINANCE_OLLAMA_URL` is for when Ollama is not at `http://localhost:11434`.
+
+### Change the rules
+The rules in `news_alerts/rules.toml` are placeholders. The top of that file explains every setting. Copy it to your private folder and edit the copy. A mistake in the file is explained on the Alerts tab.
+
+Price moves are measured from the last close before the day of the story (in UTC) to the latest price. If a story comes out after the market closes, that day's earlier move is included.
+
+### Run the tests
+```
+pip install pytest
+pytest
+```
+The tests need neither Ollama nor the internet.
 
 ---
 

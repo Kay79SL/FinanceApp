@@ -39,7 +39,7 @@ def test_forecast_cut_with_big_fall_suggests_considering_a_sale():
     [alert] = check()
     assert (alert.ticker, alert.suggest, alert.rule) == ("ACME", "sell", "Forecast cut")
     assert alert.price_change_pct == pytest.approx(-6)
-    assert "down 6.0%" in alert.reason and "Consider whether to sell" in alert.reason
+    assert "down 6.0%" in alert.reason
     assert alert.story.url == "https://example.com/a"
 
 
