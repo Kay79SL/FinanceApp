@@ -28,6 +28,11 @@ Add your portfolio on Page 1, one purchase per entry.
 - Filter the top companies table by typing a ticker.
 - Export the chart data to CSV (saved into the same local app folder as your portfolio JSON).
 
+### 4) News alerts (Tab: **Alerts**)
+- Reads news stories, checks them against your own rules, and shows what matched, with the rule and the article.
+- Alerts are prompts to look, not financial advice. The app never places a trade.
+- See [News alerts setup](#news-alerts-setup).
+
 ---
 
 ## Data sources
@@ -81,6 +86,115 @@ It also includes CGT calculation:
 - Caps extreme CAGR values to keep projections realistic:
   - upper cap: **+50%**
   - lower cap: **-90%**
+
+---
+
+## News alerts setup
+
+Needs Python 3.11 or newer.
+
+### Try it with the made-up samples
+```
+pip install -r requirements.txt
+shiny run app.py
+```
+Open the address it prints, then the **Alerts** tab. The samples use invented companies and always give the same alerts.
+
+### Read news with a local open model
+A model turns each story into three facts: the company, the type of event, and whether it is good or bad news. It runs on your own computer through [Ollama](https://ollama.com).
+
+1. Install Ollama and start it.
+2. Run `ollama pull qwen3.5:4b` (about 3.4 GB, and it needs about 6 GB of free memory).
+3. Press **Check now** on the Alerts tab. The line above the alerts says what read the stories.
+
+If Ollama is not running, a simple keyword stand-in is used and the tab says so. It only spots set phrases, so it misses a lot.
+
+### Use your own stocks
+Keep private files in a folder **outside** this repository. The app refuses a folder inside it. In PowerShell, for example:
+```
+$env:FINANCE_PRIVATE_DIR = "C:\FamilyFinance"
+shiny run app.py
+```
+
+| File in that folder | Needed? | What it holds |
+|---|---|---|
+| `stories.json` | Yes | The news to check, in the same format as `news_alerts/samples/stories.json` |
+| `holdings.json` | No | The stocks you own, as in `news_alerts/samples/holdings.json`. Without it, the app uses your Portfolio Planner entries |
+| `rules.toml` | No | Your own rules. Without it, the app uses `news_alerts/rules.toml` |
+
+With your own files, prices come from Yahoo Finance, so Yahoo sees which tickers you look up.
+
+Other settings: `FINANCE_NEWS_MODEL` picks another Ollama model, and `FINANCE_OLLAMA_URL` is for when Ollama is not at `http://localhost:11434`.
+
+### Change the rules
+The rules in `news_alerts/rules.toml` are placeholders. The top of that file explains every setting. Copy it to your private folder and edit the copy. A mistake in the file is explained on the Alerts tab.
+
+Price moves are measured from the last close before the day of the story (in UTC) to the latest price. If a story comes out after the market closes, that day's earlier move is included.
+
+### Run the tests
+```
+pip install pytest
+pytest
+```
+The tests need neither Ollama nor the internet.
+
+---
+
+## Replay: how would my alert rules have done?
+
+The replay runs the alert rules in `news_alerts/rules.toml` over past stories and prices, one day at a time. It is a test on the past, not advice, and it places no trades.
+
+Try it with the sample, from the project folder. The companies, stories and prices in it are made up:
+
+```
+pip install -r requirements.txt
+python -m replay --sample
+```
+
+### Use your own stories
+
+Keep your files in `replay/private/`. Git ignores that folder, so they are not committed.
+
+```
+python -m replay --stories replay/private/stories.csv --owned AAPL,MSFT --save replay/private/alerts.csv
+```
+
+| Option | What it does |
+|---|---|
+| `--stories` | CSV of past stories (columns below) |
+| `--prices` | CSV with `date,ticker,open,close`. Left out, prices come from Yahoo Finance, which then sees the tickers |
+| `--owned` | Tickers treated as owned for the whole replay |
+| `--rules` | A different rules file |
+| `--start` | First day to check |
+| `--save` | Save every alert and what happened next |
+
+The stories file needs these columns. `company`, `source`, `url` and `text` are optional.
+
+| Column | Example |
+|---|---|
+| `published` | `2024-03-05T14:30:00Z`, or only `2024-03-05` |
+| `ticker` | `AAPL` |
+| `title` | `Example company cuts its forecast` |
+| `event` | `profit_forecast_cut` (the full list is in `news_alerts/rules.toml`) |
+| `sentiment` | `good`, `bad` or `neutral` |
+
+### How to read the result
+
+- Rules are checked once a day at 16:00 New York time, using only stories and prices known by then. A story with a date but no time counts from the next day.
+- Changes start at the **next** trading day's open, the first price you could have got. 1 day, 1 week and 1 month mean 1, 5 and 21 trading days.
+- **holding** is the same stocks' steady pace if you had simply held them all along.
+- **random** is the average for alerts on random days in the same stocks. If random days often did as well, the rule adds little.
+- **separate** counts alerts whose time spans don't overlap for the same stock. Under 30, the row says TOO FEW TO JUDGE.
+
+### Limits
+
+- Free news sources usually give only recent stories, so you will probably have to collect old ones yourself or save them from now on.
+- If an AI model labels old stories, it may already know what happened next. That makes results look better than they were.
+- Choosing stocks because they did well also flatters the result.
+- Yahoo prices are adjusted for later dividends and splits. That is fine for rules about percent moves, but would mislead a rule about an exact price.
+- Trading costs and tax are left out.
+
+Run the tests with `python -m pytest` (first `pip install pytest`).
 
 ---
 

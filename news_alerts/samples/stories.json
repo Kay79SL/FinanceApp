@@ -1,0 +1,42 @@
+[
+  {
+    "title": "Kettle & Co cuts profit forecast after weak winter orders",
+    "source": "Sample Wire",
+    "published": "2026-01-13T08:15:00+00:00",
+    "url": "https://example.com/kettle-forecast",
+    "symbol": "KETTLE.DEMO",
+    "text": "Kettle & Co now expects full-year profit about 20% below its earlier forecast."
+  },
+  {
+    "title": "Lantern Works cuts dividend to pay down debt",
+    "source": "Sample Wire",
+    "published": "2026-01-14T09:30:00+00:00",
+    "url": "https://example.com/lantern-dividend",
+    "symbol": "LANTERN.DEMO",
+    "text": "Lantern Works will halve its payment to shareholders this year."
+  },
+  {
+    "title": "Marble Foods beats estimates with strong autumn sales",
+    "source": "Sample Wire",
+    "published": "2026-01-14T07:00:00+00:00",
+    "url": "https://example.com/marble-results",
+    "symbol": "MARBLE.DEMO",
+    "text": "Marble Foods earned more than analysts expected."
+  },
+  {
+    "title": "Pebble Paper cuts profit forecast slightly",
+    "source": "Sample Wire",
+    "published": "2026-01-13T10:00:00+00:00",
+    "url": "https://example.com/pebble-forecast",
+    "symbol": "PEBBLE.DEMO",
+    "text": "Pebble Paper trimmed its full-year profit forecast by 2%."
+  },
+  {
+    "title": "Kettle & Co launches a quieter kettle",
+    "source": "Sample Wire",
+    "published": "2026-01-14T11:00:00+00:00",
+    "url": "https://example.com/kettle-launch",
+    "symbol": "KETTLE.DEMO",
+    "text": "The new model goes on sale in spring."
+  }
+]
